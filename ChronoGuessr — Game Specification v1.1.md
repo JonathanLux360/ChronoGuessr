@@ -26,7 +26,7 @@ ChronoGuessr is a single-player web game: the player sees clues about one year a
 - Personal leaderboard stored in the browser.
 - A curated pool of at least 100 years.
 
-**Out of scope for v1** (candidates for v2): multiplayer, a global leaderboard, a shared daily challenge, user accounts, timers, and themed packs (by region or era). Streaks that carry over between sessions are also out. The data model and code structure should not block any of these.
+**Out of scope for v1** (candidates for v2): multiplayer, user accounts, timers, and themed packs (by region or era). Streaks that carry over between sessions are also out. The data model and code structure should not block any of these. A shared daily challenge, a daily global leaderboard and a "how you did compared with others" message are planned for v1.2 (see Planned for v1.2).
 
 ## Core game loop
 
@@ -256,7 +256,7 @@ v1 keeps a personal top 10 in the browser's localStorage, with no accounts and n
 - Only compare scores with the same `configVersion`. If scoring rules change, start a new board and keep the old one readable.
 - A "Reset leaderboard" control, with a confirm step. There is no settings screen in v1, so it sits at the bottom of the Leaderboard screen. It clears all saved scores.
 
-**Path to v2.** Keep storage behind a small interface (`saveResult`, `getTopResults`). A server-backed version (for a global board or daily challenge) can then replace the localStorage one without touching game code.
+**Path to v1.2 and v2.** Keep storage behind a small interface (`saveResult`, `getTopResults`). A server-backed version (for the daily global leaderboard planned for v1.2) can then sit beside the localStorage one without touching game code.
 
 ## Analytics
 
@@ -391,6 +391,44 @@ Keep game logic pure and separate from React. Scoring and session state should b
 | MAX\_BCE\_GUESS | 9999 | Furthest back the player can guess, in years BCE |
 | LEADERBOARD\_SIZE | 10 | Sessions kept |
 | CONFIG_VERSION | 3 | Bump when scoring rules change (1 was the original scoring, 2 the first published v1.1 with the square-root tolerance, 3 the saturating tolerance and tighter streak bands) |
+
+## Planned for v1.2 (not built yet)
+
+Three features that belong together. They are recorded here so that nothing built now blocks them, and nothing in this section is to be built until it is scheduled. Together they need a small backend, which the game does not have today.
+
+**1. Daily challenge.** Every player gets the same 10 questions on the same day, and can play them once.
+
+- The 10 years are chosen from the live pool, with the same rules as a normal session (no repeats, one clue per category at random, a random free first clue). The choice is fixed for the day, so every player sees the same years and clues, using the seeded generator in `src/game/random.ts`.
+- The day's choice must not change when content is added or retired during the day. It is fixed ahead of time (a schedule) or chosen by a method that does not depend on the size of the pool.
+- Scoring, streaks and the result screens work exactly as in a normal session. Nothing new is added to scoring. A streak does not carry from one day to the next.
+- "Once only" is kept in the player's browser, so it stops casual replays. A player can get round it by clearing their browser data, and this is accepted.
+- A daily session needs no new questions to be written: the days draw on the existing content pool.
+
+**2. Daily global leaderboard.** After the daily challenge, the player's score goes onto that day's leaderboard under a name they choose.
+
+- **Not tamper-proof, by decision.** The answers stay in the page, as now. A determined player could read the answers from the page or search for a clue, and this is accepted for a casual game.
+- **Light protection.** The game sends the player's guesses and clues used (not just a score), and the server recomputes the score with the same scoring code, so a made-up score is rejected. The server also limits how often one person can submit, and filters names.
+- **Backend.** A small serverless service (two functions and a database, on a free tier): one function to submit a score, one to read the day's top scores. The game stays a static site. The score code is TypeScript, so the server can reuse it.
+- **Storage interface.** The localStorage board stays for personal results. The server version sits behind the same kind of interface (`saveResult`, `getTopResults`), so game code does not change.
+- **Privacy.** Names are stored on a third-party service, so the game needs a short privacy note, and the GoatCounter disclosure stays. Analytics still never sends guesses or scores to GoatCounter.
+- **Upgrade path.** If cheating becomes a problem, the pool can move to the server, which then sends clues and scores each guess itself. That is a larger change (the server has to remember each game in progress), and it is not part of v1.2.
+
+**3. How you did compared with others.** After the daily challenge, the player is told how they ranked, for example "You scored better than 78% of players today."
+
+- Worked out on the server from the stored scores of that day's players.
+- Shown on the daily summary screen only, and only when enough players have played for the percentage to mean something (the minimum is an open question).
+
+**Open questions for v1.2**
+
+- Does the day change at midnight UTC for everyone, or at each player's local midnight? (UTC is simpler, and gives everyone the same day.)
+- Must names be unique? Who moderates them, and how are rude names removed?
+- Who is the comparison made against: the players of that day only, or every daily score ever? And what is the minimum number of players before the message appears?
+- Does abandoning a daily session halfway count as having played it?
+- How many scores does the daily leaderboard show (the top 10, or more), and is the player's own place shown when they are outside it?
+- Which hosting service for the backend (Cloudflare, Supabase or Firebase)?
+- Is the "once only" rule, kept in the player's browser, acceptable, given that players can get round it?
+
+**Still out of scope after v1.2:** user accounts, multiplayer, timers, themed packs, streaks across days, and a tamper-proof leaderboard.
 
 ## Build plan, acceptance criteria and open questions
 

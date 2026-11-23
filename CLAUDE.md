@@ -92,6 +92,15 @@ When the tolerance is not about 1, the round result screen says how strictly the
 
 GoatCounter (anonymous, cookieless) counts visits and a few events. All tracking sits in `src/analytics.ts`, called from `src/App.tsx`; `src/game/` never touches it. Events: `session-start`, `session-complete`, `reveal-politics`, `reveal-society`, `reveal-technology`, `reveal-arts`, and `reveal-first-<category>` for the first clue chosen in a round. Send events only, never guesses, years or scores. Use `window.goatcounter?.count(...)` inside a try/catch: ad blockers stop the script, and the game must never break. Every screen shows the footer note "This site uses GoatCounter for anonymous, cookieless analytics." under the copyright line. Ask before adding any other tracking.
 
+## Planned for v1.2 (not built: do not start until it is scheduled)
+
+Full detail and open questions are in the spec under "Planned for v1.2". In short:
+
+- **Daily challenge:** the same 10 years for every player on a given day, chosen from the live pool with the seeded generator, fixed for the day so content changes never alter it, playable once (kept in the browser). Scoring and streaks are unchanged. No new questions are needed.
+- **Daily global leaderboard:** the day's top scores with the name the player chose. Deliberately not tamper-proof: answers stay in the page. A small serverless backend recomputes each score from the submitted guesses and clues used, limits submissions and filters names. The game stays a static site.
+- **"You scored better than N% of players":** shown after the daily challenge, worked out on the server, and only once enough players have played.
+- Keep the storage interface (`saveResult`, `getTopResults`) and the seeded generator ready for it, and keep any server code out of `src/game/`. A backend and stored names mean a privacy note is needed, and GoatCounter must still never receive guesses or scores.
+
 ## Content rules
 
 Years live in `src/data/years.json`, checked against a Zod schema. Each year has four categories: `politics`, `society`, `technology`, `arts_culture`. Each category holds one or more clues, and the game draws one at random per category.
@@ -161,5 +170,5 @@ Cosmetic only: they never change a score or a streak. The tier comes from `resul
 
 1. Build in the five milestones from the spec. Make a plan first, and stop after each milestone for review.
 2. Write tests alongside the code, including the tolerance and streak values above. Run lint, type checks and tests before saying a milestone is done.
-3. Do not add features beyond the spec. Out of scope for v1: streak carry-over between sessions, multiplayer, global leaderboard, daily challenge, accounts, timers, themed packs. Ask first.
+3. Do not add features beyond the spec. Out of scope for v1: streak carry-over between sessions, multiplayer, accounts, timers, themed packs. Ask first. Planned for v1.2 but not to be built until it is scheduled: the daily challenge, a daily global leaderboard, and a "you scored better than N% of players" message (see below).
 4. Keep commits small, with clear messages.
